@@ -33,7 +33,7 @@
         <div class="flex flex-wrap gap-2">
           <form method="post" action="{{ url_for('household.reset_password', member_id=m.id) }}" class="flex gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input class="input !py-2" name="password" type="password" placeholder="Nieuw wachtwoord" autocomplete="new-password" aria-label="Nieuw wachtwoord voor {{ m.name }}"><button class="btn-secondary !min-h-[40px]">Wachtwoord instellen</button></form>
-          <form method="post" action="{{ url_for('household.remove_login', member_id=m.id) }}" onsubmit="return confirm('Login verwijderen? De gegevens van {{ m.name }} blijven bestaan.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost !min-h-[40px] text-red-600">Login verwijderen</button></form>
+          <form method="post" action="{{ url_for('household.remove_login', member_id=m.id) }}" data-confirm="Login verwijderen? De gegevens van {{ m.name }} blijven bestaan."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost !min-h-[40px] text-red-600">Login verwijderen</button></form>
         </div>
         {% endif %}
       {% else %}

@@ -45,7 +45,7 @@
           <td class="whitespace-nowrap text-right">
             <a class="btn-ghost !min-h-[36px] !px-2" href="{{ url_for('backup.download_stored', name=b.name) }}" aria-label="Download {{ b.name }}">{{ icon('download') }}</a>
             <form method="post" action="{{ url_for('backup.restore_check') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="stored" value="{{ b.name }}"><button class="btn-ghost !min-h-[36px] !px-2" aria-label="Herstel {{ b.name }}" title="Herstellen">{{ icon('undo-2') }}</button></form>
-            <form method="post" action="{{ url_for('backup.delete_stored', name=b.name) }}" class="inline" onsubmit="return confirm('Deze back-up verwijderen?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost !min-h-[36px] !px-2 text-red-600" aria-label="Verwijder {{ b.name }}">{{ icon('trash-2') }}</button></form>
+            <form method="post" action="{{ url_for('backup.delete_stored', name=b.name) }}" class="inline" data-confirm="Deze back-up verwijderen?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost !min-h-[36px] !px-2 text-red-600" aria-label="Verwijder {{ b.name }}">{{ icon('trash-2') }}</button></form>
           </td>
         </tr>
         {% else %}<tr><td colspan="4" class="py-6 text-center text-slate-500">Nog geen back-ups op de server.</td></tr>{% endfor %}

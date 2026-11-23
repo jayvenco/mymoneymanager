@@ -72,13 +72,13 @@
     </div>
     <div>
       <label class="label" for="rb-compare">Vergelijken met</label>
-      <select class="input !py-2" id="rb-compare" name="vergelijk" onchange="this.form.requestSubmit()">
+      <select class="input !py-2" id="rb-compare" name="vergelijk" data-submit-on-change>
         {% for key, label in compare_choices %}<option value="{{ key }}" {{ 'selected' if params.compare == key }}>{{ label }}</option>{% endfor %}
       </select>
     </div>
     <label class="flex min-h-[44px] items-center gap-2 pb-0.5 text-sm">
       <input type="hidden" name="losse" value="">
-      <input type="checkbox" class="h-4 w-4 rounded" name="losse" value="uit" {{ 'checked' if params.hide_one_off }} onchange="this.form.requestSubmit()"> Zonder losse grote uitgaven
+      <input type="checkbox" class="h-4 w-4 rounded" name="losse" value="uit" {{ 'checked' if params.hide_one_off }} data-submit-on-change> Zonder losse grote uitgaven
     </label>
     {% for k, v in extra_query.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <p class="ml-auto self-center text-sm text-slate-500"><span class="num">{{ params.period.start|datum }}</span> t/m <span class="num">{{ params.period.end|datum }}</span>

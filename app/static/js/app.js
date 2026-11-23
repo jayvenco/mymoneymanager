@@ -228,3 +228,23 @@ if ("serviceWorker" in navigator) {
     trigger = null;
   };
 })();
+
+// CSP-vriendelijke acties (geen inline event-handlers): data-attributen + gedelegeerde listeners.
+document.addEventListener("click", function (event) {
+  if (event.target.closest("[data-close-modal]")) { event.preventDefault(); window.mmmCloseModal(); return; }
+  var themeBtn = event.target.closest("button[data-set-theme]");
+  if (themeBtn) window.mmmSetTheme(themeBtn.dataset.setTheme);
+});
+document.addEventListener("change", function (event) {
+  var el = event.target;
+  if (el.matches && el.matches("input[data-set-theme]")) window.mmmSetTheme(el.dataset.setTheme);
+  if (el.hasAttribute && el.hasAttribute("data-submit-on-change") && el.form) el.form.requestSubmit();
+});
+document.addEventListener("submit", function (event) {
+  var message = event.target.getAttribute && event.target.getAttribute("data-confirm");
+  if (message && !window.confirm(message)) event.preventDefault();
+}, true);
+// Escape sluit altijd de popup, ook zonder Alpine.
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && document.querySelector("#modal-root [role=dialog]")) window.mmmCloseModal();
+});

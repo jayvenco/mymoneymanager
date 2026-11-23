@@ -5,6 +5,7 @@ Alle noemenswaardige wijzigingen staan hier. Formaat: [Keep a Changelog](https:/
 ## [Unreleased]
 
 ### Opgelost
+- Popups konden niet worden gesloten/geannuleerd en het thema-menu deed niets: inline `onclick`-handlers werden door de CSP geblokkeerd. Vervangen door `data-`attributen met gedelegeerde handlers; een test bewaakt dat er geen inline handlers meer zijn.
 - Oneindige recursie in SQLAlchemy (`relationships.py … entity`) bij het opstarten onder gunicorn: mappers worden vooraf geconfigureerd en de scheduler start pas ná de fork (`gunicorn.conf.py`).
 
 ### Toegevoegd

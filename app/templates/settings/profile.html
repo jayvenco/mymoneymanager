@@ -11,7 +11,7 @@
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {% for t in themes %}
       <label class="cursor-pointer">
-        <input type="radio" name="theme" value="{{ t.key }}" class="peer sr-only" {{ 'checked' if current_user.theme_preference == t.key }} onchange="mmmSetTheme('{{ t.key }}')">
+        <input type="radio" name="theme" value="{{ t.key }}" class="peer sr-only" {{ 'checked' if current_user.theme_preference == t.key }} data-set-theme="{{ t.key }}">
         <span class="block overflow-hidden rounded-xl border border-slate-300 peer-checked:ring-2 peer-checked:ring-brand-600 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 dark:border-slate-600">
           <span class="flex h-16 items-end gap-1.5 p-2" style="background: {{ t.page }}">
             <span class="h-8 flex-1 rounded-md" style="background: {{ t.card }}; border: 1px solid {{ t.accent }}33"></span>
@@ -22,7 +22,7 @@
       </label>
       {% endfor %}
       <label class="cursor-pointer">
-        <input type="radio" name="theme" value="system" class="peer sr-only" {{ 'checked' if current_user.theme_preference == 'system' }} onchange="mmmSetTheme('system')">
+        <input type="radio" name="theme" value="system" class="peer sr-only" {{ 'checked' if current_user.theme_preference == 'system' }} data-set-theme="system">
         <span class="flex h-full min-h-[5.5rem] flex-col items-center justify-center rounded-xl border border-slate-300 px-3 text-sm font-medium peer-checked:ring-2 peer-checked:ring-brand-600 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 dark:border-slate-600">{{ icon('monitor') }}Systeem<span class="text-xs font-normal text-slate-500">wit of donker</span></span>
       </label>
     </div>

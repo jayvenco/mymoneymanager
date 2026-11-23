@@ -13,7 +13,7 @@
     </div>
   {% endif %}
   <div class="flex justify-end gap-2">
-    <button type="button" class="btn-ghost" onclick="mmmCloseModal()">Sluiten</button>
+    <button type="button" class="btn-ghost" data-close-modal>Sluiten</button>
     <button class="btn-secondary">Controleren</button>
     {% if diff is defined and diff != 0 %}<button class="btn-primary" name="action" value="correct">Correctie aanmaken</button>{% endif %}
   </div>
