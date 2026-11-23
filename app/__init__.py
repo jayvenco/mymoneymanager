@@ -108,10 +108,12 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
 
     register_cli(app)
 
-    if app.config["SCHEDULER_ENABLED"] and not app.config["TESTING"]:
-        from .services.scheduler import start_scheduler
+    # Mappers nu volledig configureren, vóór er threads of gunicorn-workers bij komen. Een fork
+    # midden in een (lazy) mapper-configuratie laat de worker anders voorgoed in een recursie
+    # in SQLAlchemy lopen. De scheduler start niet hier maar in `gunicorn.conf.py` (post_fork).
+    from sqlalchemy.orm import configure_mappers
 
-        start_scheduler(app)
+    configure_mappers()
 
     app.jinja_env.filters["eur"] = format_eur
     app.jinja_env.filters["datum"] = format_date

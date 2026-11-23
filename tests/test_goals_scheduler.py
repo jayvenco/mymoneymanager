@@ -138,3 +138,44 @@ def test_scheduled_job_is_safe_on_empty_database(tmp_path, caplog):
     with caplog.at_level("ERROR"):
         run_recurring(app)  # geen huishouden: mag niet crashen of loggen als fout
     assert not [r for r in caplog.records if r.levelname == "ERROR"]
+
+
+def test_scheduler_does_not_start_during_create_app_and_mappers_are_configured(tmp_path):
+    from sqlalchemy.orm import class_mapper
+
+    from app import create_app
+    from app.models import Transaction
+
+    app = create_app(
+        {
+            "SECRET_KEY": "t",
+            "DATA_DIR": tmp_path / "d",
+            "BACKUP_DIR": tmp_path / "b",
+            "SCHEDULER_ENABLED": True,
+        }
+    )
+    assert "mmm_scheduler" not in app.extensions  # alleen via gunicorn post_fork
+    assert class_mapper(Transaction).configured  # geen lazy configuratie tijdens een fork
+
+
+def test_gunicorn_post_fork_starts_scheduler_once(tmp_path, monkeypatch):
+    import importlib
+    import sys
+    import types
+
+    monkeypatch.setenv("SECRET_KEY", "t")
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "d"))
+    monkeypatch.setenv("BACKUP_DIR", str(tmp_path / "b"))
+    monkeypatch.setenv("SCHEDULER_ENABLED", "true")
+    monkeypatch.delitem(sys.modules, "wsgi", raising=False)
+    spec = importlib.util.spec_from_file_location("gconf", "gunicorn.conf.py")
+    gconf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gconf)
+    logs = []
+    server = types.SimpleNamespace(log=types.SimpleNamespace(info=lambda *a: logs.append(a)))
+    gconf.post_fork(server, types.SimpleNamespace(pid=1))
+    gconf.post_fork(server, types.SimpleNamespace(pid=2))  # tweede worker: lock bezet
+    import wsgi
+
+    wsgi.app.extensions["mmm_scheduler"].shutdown(wait=False)
+    assert len(logs) == 1
