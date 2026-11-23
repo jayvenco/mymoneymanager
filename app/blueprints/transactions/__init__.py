@@ -205,8 +205,24 @@ def create():
         return render_template(
             "transactions/form.html", **form_context(form=request.form, errors=exc.errors)
         ), 422
-    svc.create_transaction(data, current_user)
-    return _hx_response("Transactie opgeslagen.")
+    tx = svc.create_transaction(data, current_user)
+    message = "Transactie opgeslagen."
+    if data.get("repeat_frequency"):
+        from ...services import recurring
+
+        rule = recurring.create_rule_from_transaction(tx, data["repeat_frequency"])
+        recurring.generate_due(date.today())  # eventueel gemiste termijnen direct inhalen
+        label = {
+            "weekly": "elke week",
+            "monthly": "elke maand",
+            "quarterly": "elk kwartaal",
+            "yearly": "elk jaar",
+        }
+        message = (
+            f"Opgeslagen. Wordt {label[rule.frequency]} automatisch bijgeschreven "
+            f"(volgende: {format_date(rule.next_date)})."
+        )
+    return _hx_response(message)
 
 
 @bp.get("/<int:tx_id>/bewerken")

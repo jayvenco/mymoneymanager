@@ -74,6 +74,37 @@ def _create(rule: RecurringRule, on: date, user=None) -> Transaction | None:
     return tx
 
 
+def create_rule_from_transaction(tx: Transaction, frequency: str) -> RecurringRule:
+    """Maakt van een zojuist ingevoerde transactie een automatisch terugkerende vaste last.
+
+    De eerste termijn is de transactie zelf; de volgende volgt één periode later, op dezelfde dag
+    van de maand (bijv. salaris op de 25e).
+    """
+    rule = RecurringRule(
+        household_id=household_id(),
+        name=(tx.description or tx.payee or "Terugkerend")[:120],
+        type=tx.type,
+        amount_cents=tx.amount_cents,
+        account_id=tx.account_id,
+        to_account_id=tx.to_account_id,
+        category_id=tx.category_id,
+        description=tx.description,
+        payee=tx.payee,
+        notes=tx.notes,
+        tag_ids_json=json.dumps([t.id for t in tx.tags]),
+        frequency=frequency,
+        interval=1,
+        anchor_day=tx.date.day,
+        next_date=advance(tx.date, frequency, 1, tx.date.day),
+        auto_create=True,
+    )
+    db.session.add(rule)
+    db.session.flush()
+    tx.recurring_rule_id = rule.id
+    db.session.commit()
+    return rule
+
+
 def _step(rule: RecurringRule) -> None:
     rule.next_date = advance(rule.next_date, rule.frequency, rule.interval, rule.anchor_day)
     if rule.end_date and rule.next_date > rule.end_date:

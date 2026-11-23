@@ -9,7 +9,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import aliased
 
 from ..extensions import db
-from ..models import TX_TYPES, Account, AuditLog, Category, Tag, Transaction
+from ..models import FREQUENCIES, TX_TYPES, Account, AuditLog, Category, Tag, Transaction
 from ..utils.dates import parse_date
 from ..utils.money import MoneyError, parse_money
 from . import access
@@ -189,6 +189,15 @@ def clean_form(form, user, existing: Transaction | None = None) -> dict[str, Any
         errors["payee"] = "Maximaal 120 tekens."
     data.update(description=description, payee=payee, notes=(form.get("notes") or "").strip())
     data["tag_names"] = parse_tag_names(form.get("tags"))
+
+    # Periodiek bijschrijven: maakt bij het opslaan automatisch een vaste last aan (alleen nieuw).
+    data["repeat_frequency"] = None
+    if form.get("repeat") in {"1", "on", "true"} and existing is None:
+        frequency = form.get("repeat_frequency") or "monthly"
+        if frequency not in FREQUENCIES:
+            errors["repeat_frequency"] = "Kies wekelijks, maandelijks, per kwartaal of jaarlijks."
+        else:
+            data["repeat_frequency"] = frequency
 
     # Terugkerende uitgave: vinkje + herzien na 6 of 12 maanden (alleen bij uitgaven).
     data["review_months"] = None

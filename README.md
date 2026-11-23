@@ -21,6 +21,7 @@ Zelf gehost huishoudboekje voor **twee partners**: inkomsten, uitgaven, budgette
 - **Transacties**: snel invoeren (knop `+` of toets `N`), inline bewerken, bulkacties, dupliceren, verwijderen met 10 seconden *Ongedaan maken*, filters in de URL, volledige wijzigingsgeschiedenis (audit-log).
 - **Rekeningen** met saldo, sparkline en *Saldo controleren* (correctietransactie, standaard buiten rapportages).
 - **Budgetten** per categorie en maand (standaard + overrides), optioneel per persoon, rollover en groen/oranje/rood-status.
+- **Periodiek bijschrijven** (bijv. salaris): vink bij een nieuwe transactie *Periodiek bijschrijven* aan en kies elke week/maand/kwartaal/jaar; de app maakt er automatisch een vaste last van en schrijft de volgende termijnen zelf bij (op dezelfde dag van de maand).
 - **Terugkerende uitgaven herzien**: vink bij een nieuwe uitgave *Terugkerende uitgave* aan en kies **6 of 12 maanden**; onder *Te herzien* (Rapportages en Vaste lasten) zie je wanneer ze aan de beurt zijn, met *Herzien* / stop-herinnering.
 - **Vaste lasten**: automatisch aanmaken of onder *Te bevestigen* in Rapportages; overzicht van de komende 30 dagen.
 - **Spaardoelen** met voortgang, benodigde maandinleg en *op schema / achter*.
