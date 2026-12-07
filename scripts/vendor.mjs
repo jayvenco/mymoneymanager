@@ -17,7 +17,7 @@ const icons = [
   "plus-circle", "coins", "scale", "tag", "tags", "repeat", "target", "alert-triangle",
   "info", "lock", "eye", "eye-off", "calendar", "refresh-cw", "shield-check", "database",
   "menu", "more-horizontal", "undo-2", "arrow-up", "arrow-down", "arrow-up-down",
-  "grip-vertical", "archive", "file-text", "file-spreadsheet", "printer", "link", "landmark",
+  "grip-vertical", "archive", "history", "file-text", "file-spreadsheet", "printer", "link", "landmark",
 ];
 // Nieuwe bestandsnamen in recente Lucide-versies; de oude id's blijven in de templates bruikbaar.
 const aliases = {

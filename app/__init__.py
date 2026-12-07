@@ -56,14 +56,16 @@ def _configure_logging(level: str) -> None:
     root.setLevel(level)
 
 
-# (endpoint, label, icoon, korte label voor de onderbalk op mobiel)
+# (endpoint, label, icoon, korte label, ook in de onderbalk op mobiel)
 NAV_ITEMS = [
-    ("reports.overview", "Rapportages", "bar-chart-3", "Rapport"),
-    ("transactions.list_view", "Transacties", "arrow-left-right", "Transacties"),
-    ("accounts.list_view", "Rekeningen", "wallet", "Rekeningen"),
-    ("budgets.overview", "Budgetten", "gauge", "Budgetten"),
-    ("goals.list_view", "Spaardoelen", "piggy-bank", "Sparen"),
-    ("settings.index", "Instellingen", "settings", "Opties"),
+    ("reports.overview", "Rapportages", "bar-chart-3", "Rapport", True),
+    ("transactions.list_view", "Transacties", "arrow-left-right", "Transacties", True),
+    ("kalender.index", "Kalender", "calendar", "Kalender", True),
+    ("historie.index", "Historie", "history", "Historie", True),
+    ("accounts.list_view", "Rekeningen", "wallet", "Rekeningen", False),
+    ("budgets.overview", "Budgetten", "gauge", "Budgetten", True),
+    ("goals.list_view", "Spaardoelen", "piggy-bank", "Sparen", False),
+    ("settings.index", "Instellingen", "settings", "Opties", True),
 ]
 
 
@@ -129,7 +131,9 @@ def _register_blueprints(app: Flask) -> None:
     from .blueprints.budgets import bp as budgets_bp
     from .blueprints.categories import bp as categories_bp
     from .blueprints.goals import bp as goals_bp
+    from .blueprints.historie import bp as historie_bp
     from .blueprints.household import bp as household_bp
+    from .blueprints.kalender import bp as kalender_bp
     from .blueprints.recurring import bp as recurring_bp
     from .blueprints.reports import bp as reports_bp
     from .blueprints.settings import bp as settings_bp
@@ -148,6 +152,8 @@ def _register_blueprints(app: Flask) -> None:
         goals_bp,
         backup_bp,
         household_bp,
+        kalender_bp,
+        historie_bp,
         settings_bp,
     ):
         app.register_blueprint(blueprint)
@@ -260,8 +266,8 @@ def _register_hooks(app: Flask) -> None:
     @app.context_processor
     def inject_globals():
         nav = [
-            {"endpoint": ep, "label": label, "icon": icon, "short": short}
-            for ep, label, icon, short in NAV_ITEMS
+            {"endpoint": ep, "label": label, "icon": icon, "short": short, "mobile": mobile}
+            for ep, label, icon, short, mobile in NAV_ITEMS
             if ep in app.view_functions
         ]
         extra: dict[str, Any] = {}

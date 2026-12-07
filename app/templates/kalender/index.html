@@ -1,0 +1,93 @@
+{% extends "layout_app.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Kalender · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-bold tracking-tight">Kalender</h1>
+  <div class="flex flex-wrap items-center gap-2">
+    <div class="flex items-center rounded-xl border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900">
+      <a class="btn-ghost !min-h-[40px] !px-2" href="{{ url_for('kalender.index', maand=prev_ym, toon=show) }}" aria-label="Vorige maand">{{ icon('chevron-left') }}</a>
+      <span class="min-w-[9rem] px-2 text-center text-sm font-semibold capitalize">{{ title }}</span>
+      <a class="btn-ghost !min-h-[40px] !px-2" href="{{ url_for('kalender.index', maand=next_ym, toon=show) }}" aria-label="Volgende maand">{{ icon('chevron-right') }}</a>
+    </div>
+    {% if ym != current_ym %}<a class="btn-secondary !min-h-[40px]" href="{{ url_for('kalender.index', toon=show) }}">Vandaag</a>{% endif %}
+    <div class="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Filter">
+      {% for key, label in filters.items() %}
+        <a href="{{ url_for('kalender.index', maand=ym, toon=key) }}" class="rounded-lg px-3 py-1.5 text-sm font-medium {{ 'bg-white shadow dark:bg-slate-700' if show == key else 'text-slate-600 dark:text-slate-300' }}" {% if show == key %}aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="card !p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Herhalende kosten</p><p class="num mt-1 text-xl font-bold text-violet-700 dark:text-violet-300">{{ view.recurring_cents|eur }}</p></div>
+  <div class="card !p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Overige kosten</p><p class="num mt-1 text-xl font-bold">{{ view.other_cents|eur }}</p></div>
+  <div class="card !p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Totaal geboekt</p><p class="num mt-1 text-xl font-bold">{{ view.booked_cents|eur }}</p></div>
+  <div class="card !p-4"><p class="text-xs uppercase tracking-wide text-slate-500">Nog verwacht</p><p class="num mt-1 text-xl font-bold text-amber-700 dark:text-amber-300">{{ view.planned_cents|eur }}</p></div>
+</div>
+
+<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+  <span class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded bg-violet-500"></span>Herhalend</span>
+  <span class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded bg-slate-400"></span>Overig</span>
+  <span class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded border-2 border-dashed border-amber-500"></span>Verwacht (nog niet geboekt)</span>
+</div>
+
+<div class="card !p-2 sm:!p-3">
+  <div class="grid grid-cols-7 gap-1 pb-1 text-center text-xs font-semibold text-slate-500">
+    {% for d in ['ma','di','wo','do','vr','za','zo'] %}<div>{{ d }}</div>{% endfor %}
+  </div>
+  {% for week in view.weeks %}
+  <div class="grid grid-cols-7 gap-1 pb-1">
+    {% for day in week %}
+      {% set items = view.by_day.get(day, []) if day.month == view.month else [] %}
+      <a href="{{ url_for('kalender.index', maand=ym, toon=show, dag=day.isoformat()) }}#dag"
+         class="flex min-h-[4.5rem] min-w-0 flex-col rounded-lg border p-1 text-left sm:min-h-[6.5rem]
+         {{ 'border-slate-200 dark:border-slate-700' if day.month == view.month else 'pointer-events-none border-transparent opacity-30' }}
+         {{ 'ring-2 ring-brand-600' if selected == day }} {{ 'bg-brand-50 dark:bg-brand-900/30' if day == today }}"
+         aria-label="{{ day|datum }}{% if items %}: {{ items|length }} uitgave(n){% endif %}">
+        <span class="text-xs font-semibold {{ 'text-brand-700 dark:text-brand-300' if day == today }}">{{ day.day }}</span>
+        {# mobiel: gekleurde stippen + dagtotaal; groter scherm: namen #}
+        {% if items %}
+          <span class="mt-auto flex flex-wrap gap-0.5 sm:hidden">
+            {% for e in items[:6] %}<span class="h-1.5 w-1.5 rounded-full {{ 'border border-amber-500' if e.planned else ('bg-violet-500' if e.recurring else 'bg-slate-400') }}"></span>{% endfor %}
+          </span>
+          <span class="mt-1 hidden space-y-0.5 sm:block">
+            {% for e in items[:3] %}
+              <span class="block truncate rounded px-1 text-[11px] leading-5
+                {% if e.planned %}border border-dashed border-amber-500 text-amber-800 dark:text-amber-200{% elif e.recurring %}bg-violet-100 text-violet-900 dark:bg-violet-900/50 dark:text-violet-200{% else %}bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200{% endif %}">{{ e.label }}</span>
+            {% endfor %}
+            {% if items|length > 3 %}<span class="block text-[11px] text-slate-500">+{{ items|length - 3 }} meer</span>{% endif %}
+          </span>
+          {% set day_total = items|sum(attribute='cents') %}
+          <span class="num mt-0.5 block truncate text-right text-[10px] font-semibold text-slate-600 dark:text-slate-300 sm:hidden">{{ (day_total / 100)|round|int }}</span>
+          <span class="num mt-auto hidden truncate text-right text-xs font-semibold text-slate-600 dark:text-slate-300 sm:block">{{ day_total|eur }}</span>
+        {% endif %}
+      </a>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<section id="dag" class="card mt-4" aria-labelledby="dag-titel">
+  <div class="mb-1 flex items-center justify-between gap-2">
+    <h2 id="dag-titel" class="font-semibold">{% if selected %}Uitgaven op {{ selected|datum }}{% else %}Alle uitgaven in {{ title }}{% endif %}</h2>
+    {% if selected %}<a class="text-sm text-brand-700 hover:underline dark:text-brand-300" href="{{ url_for('kalender.index', maand=ym, toon=show) }}">Hele maand</a>{% endif %}
+  </div>
+  {% set list = view.by_day.get(selected, []) if selected else view.entries %}
+  <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+    {% for e in list %}
+    <li class="flex items-center gap-3 py-2 text-sm">
+      <span class="num w-[5.5rem] shrink-0 whitespace-nowrap text-slate-500">{{ e.day|datum }}</span>
+      <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full {{ 'border-2 border-amber-500' if e.planned else ('bg-violet-500' if e.recurring else 'bg-slate-400') }}"></span>
+      <span class="min-w-0 flex-1">
+        {% if e.tx_id %}<a class="block truncate font-medium hover:underline" href="{{ url_for('transactions.detail', tx_id=e.tx_id) }}">{{ e.label }}</a>{% else %}<span class="block truncate font-medium">{{ e.label }}</span>{% endif %}
+        <span class="block truncate text-xs text-slate-500">{{ e.account }}{% if e.category %} · {{ e.category }}{% endif %} · {% if e.planned %}{{ 'te bevestigen' if e.overdue else 'verwacht' }}{% elif e.recurring %}herhalend{% else %}overig{% endif %}</span>
+      </span>
+      <span class="num shrink-0 font-semibold {{ 'text-amber-700 dark:text-amber-300' if e.planned }}">{{ e.cents|eur }}</span>
+    </li>
+    {% else %}
+    <li class="py-6 text-center text-slate-500">Geen uitgaven {{ 'op deze dag' if selected else 'in deze maand' }}.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

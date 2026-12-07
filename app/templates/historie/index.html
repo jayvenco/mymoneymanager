@@ -1,0 +1,57 @@
+{% extends "layout_app.html" %}
+{% from "_macros.html" import icon, member_badge %}
+{% block title %}Historie · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">Historie</h1>
+    <p class="text-sm text-slate-500"><span class="num">{{ count }}</span> uitgaven · totaal <strong class="num text-slate-900 dark:text-slate-100">{{ total|eur }}</strong></p>
+  </div>
+  <a class="btn-secondary" href="{{ url_for('transactions.export_csv', **export) }}">{{ icon('download') }} CSV</a>
+</div>
+
+<form method="get" class="card mb-4 flex flex-wrap items-end gap-3 !p-3">
+  <div class="min-w-[12rem] flex-1"><label class="label" for="h-q">Zoeken</label><input class="input !py-2" id="h-q" type="search" name="q" value="{{ q }}" placeholder="Omschrijving of begunstigde"></div>
+  <div><label class="label" for="h-jaar">Jaar</label>
+    <select class="input !py-2" id="h-jaar" name="jaar" data-submit-on-change><option value="">Alle jaren</option>{% for y in years %}<option value="{{ y }}" {{ 'selected' if year == y }}>{{ y }}</option>{% endfor %}</select></div>
+  <div><label class="label" for="h-toon">Soort</label>
+    <select class="input !py-2" id="h-toon" name="toon" data-submit-on-change>{% for k, l in filters.items() %}<option value="{{ k }}" {{ 'selected' if show == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <button class="btn-secondary">Toepassen</button>
+</form>
+
+{% for ym, rows in groups %}
+<section class="card mb-4 !p-0 overflow-hidden" aria-labelledby="m-{{ ym }}">
+  <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/60">
+    <h2 id="m-{{ ym }}" class="font-semibold capitalize">{{ ym|maand }}</h2>
+    <span class="num text-sm font-semibold">{{ month_totals.get(ym, 0)|eur }}</span>
+  </div>
+  <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+    {% for t in rows %}
+    <li class="flex items-center gap-3 px-4 py-2.5 text-sm">
+      <span class="num w-[5.5rem] shrink-0 whitespace-nowrap text-slate-500">{{ t.date|datum }}</span>
+      <span class="min-w-0 flex-1">
+        <a class="block truncate font-medium hover:underline" href="{{ url_for('transactions.detail', tx_id=t.id) }}">{{ t.description or t.payee or '—' }}</a>
+        <span class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+          {% if t.category %}<span class="badge" style="background-color: {{ t.category.color }}22; color: {{ t.category.color }}">{{ t.category.name }}</span>{% endif %}
+          {% if t.recurring_rule_id or t.review_months %}<span class="badge bg-violet-100 text-violet-900 dark:bg-violet-900/50 dark:text-violet-200">{{ icon('repeat', '!h-3 !w-3') }} herhalend</span>{% endif %}
+          <span class="hidden sm:inline">{{ t.account.name }}</span>
+          {{ member_badge(members.get(t.account.owner_member_id)) }}
+        </span>
+      </span>
+      <span class="num shrink-0 font-semibold">-{{ t.amount_cents|eur }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="card py-12 text-center text-slate-500">Geen uitgaven gevonden.</div>
+{% endfor %}
+
+{% if pages > 1 %}
+<nav class="mt-4 flex items-center justify-center gap-2" aria-label="Paginering">
+  {% if page > 1 %}<a class="btn-secondary" href="{{ url_for('historie.index', jaar=year or '', toon=show, q=q, pagina=page - 1) }}">{{ icon('chevron-left') }} Nieuwer</a>{% endif %}
+  <span class="num text-sm text-slate-500">Pagina {{ page }} van {{ pages }}</span>
+  {% if page < pages %}<a class="btn-secondary" href="{{ url_for('historie.index', jaar=year or '', toon=show, q=q, pagina=page + 1) }}">Ouder {{ icon('chevron-right') }}</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

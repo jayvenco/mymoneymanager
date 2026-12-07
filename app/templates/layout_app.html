@@ -80,8 +80,8 @@
 
   {# Navigatie onderin (mobiel) #}
   <nav class="fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900 md:hidden"
-       style="grid-template-columns: repeat({{ nav_items|length }}, minmax(0, 1fr));" aria-label="Hoofdnavigatie">
-    {% for item in nav_items %}
+       style="grid-template-columns: repeat({{ nav_items|selectattr('mobile')|list|length }}, minmax(0, 1fr));" aria-label="Hoofdnavigatie">
+    {% for item in nav_items if item.mobile %}
       <a href="{{ url_for(item.endpoint) }}" aria-label="{{ item.label }}" class="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium text-slate-500 aria-[current=page]:text-brand-700 dark:text-slate-400 dark:aria-[current=page]:text-brand-300"
          {% if request.blueprint == item.endpoint.split('.')[0] %}aria-current="page"{% endif %}>
         {{ icon(item.icon) }}<span class="w-full truncate text-center">{{ item.short }}</span>

@@ -4,7 +4,7 @@ import json
 import random
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from ..extensions import db
 from ..models import (
@@ -337,6 +337,15 @@ def seed_demo(today: date | None = None, start_day: int = 25) -> dict[str, int]:
                 anchor_day=day, auto_create=auto, tag_ids_json=json.dumps([]),
             )
         )  # fmt: skip
+    # Eerder ingevoerde vaste lasten aan hun regel koppelen (zo markeren kalender en historie ze).
+    db.session.flush()
+    for rule in db.session.execute(select(RecurringRule)).scalars():
+        db.session.execute(
+            update(Transaction)
+            .where(Transaction.description == rule.name, Transaction.account_id == rule.account_id)
+            .values(recurring_rule_id=rule.id)
+        )
+
     # Eén termijn die nu bevestigd moet worden
     db.session.add(
         RecurringRule(
