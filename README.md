@@ -19,7 +19,7 @@ Zelf gehost huishoudboekje voor **twee partners**: inkomsten, uitgaven, budgette
 - **Huishouden met twee leden** (+ gezamenlijk). Elke rekening heeft een eigenaar en is `gedeeld` of `privé`. Het persoonsfilter *Huishouden / lid 1 / lid 2 / Gezamenlijk* staat altijd bovenaan en wordt per gebruiker onthouden.
 - **Privé-rekeningen** zijn onzichtbaar voor andere logins (niet-beheerders): in lijsten, rapportages, widgets, exports, tags en back-uplijsten. Eén centrale toegangscontrole filtert alle queries.
 - **Transacties**: snel invoeren (knop `+` of toets `N`), inline bewerken, bulkacties, dupliceren, verwijderen met 10 seconden *Ongedaan maken*, filters in de URL, volledige wijzigingsgeschiedenis (audit-log).
-- **Kalender**: maandoverzicht met **herhalende** kosten (vaste lasten en uitgaven met *terugkerend*) en **overige** kosten gemarkeerd, plus verwachte (nog niet geboekte) termijnen; filter, dagdetail en persoonsfilter.
+- **Kalender**: maandoverzicht met **herhalende** kosten (vaste lasten en uitgaven met *terugkerend*) en **overige** kosten gemarkeerd, plus verwachte (nog niet geboekte) termijnen, ingekleurd met de kleur van de eerste tag (elke tag krijgt automatisch een eigen kleur, aanpasbaar bij Tags); filter, dagdetail en persoonsfilter.
 - **Historie**: alle uitgaven in één lijst per (financiële) maand met maandtotalen, zoeken, jaar- en soortfilter en CSV-export.
 - **Rekeningen** met saldo, sparkline en *Saldo controleren* (correctietransactie, standaard buiten rapportages).
 - **Budgetten** per categorie en maand (standaard + overrides), optioneel per persoon, rollover en groen/oranje/rood-status.

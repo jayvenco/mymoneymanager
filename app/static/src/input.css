@@ -128,3 +128,11 @@
 .skeleton { @apply animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800; }
 .htmx-request .htmx-indicator { opacity: 1; }
 .htmx-indicator { opacity: 0; transition: opacity 150ms; }
+
+/* Tag-kleuren (via --tag): chip met tint, kleur en streep; in donker thema lichter voor leesbaarheid */
+.tag-chip {
+  color: var(--tag);
+  background: color-mix(in srgb, var(--tag) 14%, transparent);
+  border-left: 3px solid var(--tag);
+}
+html.dark .tag-chip { color: color-mix(in srgb, var(--tag) 55%, white); }

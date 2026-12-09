@@ -97,7 +97,9 @@ def find_or_create_tags(names: list[str]) -> list[Tag]:
             )
         ).scalar_one_or_none()
         if tag is None:
-            tag = Tag(household_id=household_id(), name=name)
+            from .tag_colors import next_color
+
+            tag = Tag(household_id=household_id(), name=name, color=next_color())
             db.session.add(tag)
             db.session.flush()
         tags.append(tag)

@@ -22,6 +22,7 @@ from ..models import (
 from .periods import add_months_clamped
 from .seed import seed_default_categories
 from .setup import setup_needed
+from .tag_colors import PALETTE
 from .transactions import serialize, write_audit
 
 DEMO_USERNAME = "demo"
@@ -111,7 +112,9 @@ def seed_demo(today: date | None = None, start_day: int = 25) -> dict[str, int]:
 
     def tag(name: str) -> Tag:
         if name not in tags:
-            tags[name] = Tag(household_id=household.id, name=name)
+            tags[name] = Tag(
+                household_id=household.id, name=name, color=PALETTE[len(tags) % len(PALETTE)]
+            )
             db.session.add(tags[name])
             db.session.flush()
         return tags[name]

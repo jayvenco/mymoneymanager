@@ -5,13 +5,14 @@ Alles loopt via de toegangscontrole, dus privé-rekeningen blijven verborgen.
 """
 
 import calendar
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, field
 from datetime import date
 
 from sqlalchemy import select
 
 from ..extensions import db
-from ..models import Account, Transaction
+from ..models import Account, Tag, Transaction
 from . import access
 from . import recurring as recurring_svc
 from .household import household_id
@@ -30,6 +31,13 @@ class Entry:
     color: str = "#64748b"
     tx_id: int | None = None
     overdue: bool = False  # verwacht, maar de datum is al voorbij (te bevestigen)
+    tags: tuple[
+        tuple[str, str], ...
+    ] = ()  # (naam, kleur); de eerste bepaalt de kleur in de kalender
+
+    @property
+    def tag_color(self) -> str | None:
+        return self.tags[0][1] if self.tags else None
 
 
 @dataclass
@@ -41,6 +49,7 @@ class MonthView:
     recurring_cents: int
     other_cents: int
     planned_cents: int
+    tag_legend: list[tuple[str, str]] = field(default_factory=list)
 
     @property
     def booked_cents(self) -> int:
@@ -85,9 +94,19 @@ def booked_entries(first: date, last: date, person: PersonFilter, user=None) -> 
             category=t.category.name if t.category else "",
             color=t.category.color if t.category else "#64748b",
             tx_id=t.id,
+            tags=tuple(
+                (tag.name, tag.color) for tag in sorted(t.tags, key=lambda x: x.name.lower())
+            ),
         )
         for t in db.session.execute(stmt).scalars()
     ]
+
+
+def rule_tag_ids(rule) -> list[int]:
+    try:
+        return [int(i) for i in json.loads(rule.tag_ids_json or "[]")]
+    except (ValueError, TypeError):
+        return []
 
 
 def planned_entries(
@@ -96,6 +115,10 @@ def planned_entries(
     """Termijnen van actieve vaste lasten die nog niet geboekt zijn (vanaf `next_date`)."""
     today = today or date.today()
     result: list[Entry] = []
+    tag_by_id = {
+        t.id: t
+        for t in db.session.execute(select(Tag).where(Tag.household_id == household_id())).scalars()
+    }
     for rule in recurring_svc.visible_rules(user, active_only=True):
         if rule.type != "expense" or not _owned_by(person, rule.account):
             continue
@@ -115,6 +138,11 @@ def planned_entries(
                         category=rule.category.name if rule.category else "",
                         color=rule.category.color if rule.category else "#64748b",
                         overdue=due < today,
+                        tags=tuple(
+                            (tag_by_id[i].name, tag_by_id[i].color)
+                            for i in rule_tag_ids(rule)
+                            if i in tag_by_id
+                        ),
                     )
                 )
             due = recurring_svc.advance(due, rule.frequency, rule.interval, rule.anchor_day)
@@ -132,6 +160,9 @@ def month_view(
     by_day: dict[date, list[Entry]] = {}
     for entry in [*booked, *planned]:
         by_day.setdefault(entry.day, []).append(entry)
+    legend = sorted(
+        {tag for e in [*booked, *planned] for tag in e.tags}, key=lambda t: t[0].lower()
+    )
     return MonthView(
         year=year,
         month=month,
@@ -140,6 +171,7 @@ def month_view(
         recurring_cents=sum(e.cents for e in booked if e.recurring),
         other_cents=sum(e.cents for e in booked if not e.recurring),
         planned_cents=sum(e.cents for e in planned),
+        tag_legend=legend,
     )
 
 

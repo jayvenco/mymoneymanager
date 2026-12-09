@@ -30,7 +30,14 @@
   <span class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded bg-violet-500"></span>Herhalend</span>
   <span class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded bg-slate-400"></span>Overig</span>
   <span class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded border-2 border-dashed border-amber-500"></span>Verwacht (nog niet geboekt)</span>
+  <span>↻ = herhalend</span>
 </div>
+{% if view.tag_legend %}
+<div class="mb-3 flex flex-wrap items-center gap-1.5 text-xs" aria-label="Tagkleuren">
+  <span class="text-slate-500">Kleur = eerste tag:</span>
+  {% for name, color in view.tag_legend %}<span class="tag-chip rounded px-1.5 py-0.5 font-medium" style="--tag: {{ color }}">#{{ name }}</span>{% endfor %}
+</div>
+{% endif %}
 
 <div class="card !p-2 sm:!p-3">
   <div class="grid grid-cols-7 gap-1 pb-1 text-center text-xs font-semibold text-slate-500">
@@ -49,12 +56,16 @@
         {# mobiel: gekleurde stippen + dagtotaal; groter scherm: namen #}
         {% if items %}
           <span class="mt-auto flex flex-wrap gap-0.5 sm:hidden">
-            {% for e in items[:6] %}<span class="h-1.5 w-1.5 rounded-full {{ 'border border-amber-500' if e.planned else ('bg-violet-500' if e.recurring else 'bg-slate-400') }}"></span>{% endfor %}
+            {% for e in items[:6] %}<span class="h-1.5 w-1.5 rounded-full {{ 'ring-1 ring-amber-500' if e.planned }} {{ '' if e.tag_color else ('bg-violet-500' if e.recurring else 'bg-slate-400') }}" {% if e.tag_color %}style="background-color: {{ e.tag_color }}"{% endif %}></span>{% endfor %}
           </span>
           <span class="mt-1 hidden space-y-0.5 sm:block">
             {% for e in items[:3] %}
+              {% if e.tag_color %}
+              <span class="tag-chip block truncate rounded px-1 text-[11px] leading-5 {{ 'outline outline-1 -outline-offset-1 outline-dashed outline-amber-500' if e.planned }}" style="--tag: {{ e.tag_color }}" title="{{ e.tags|map(attribute=0)|join(', ') }}">{{ '↻ ' if e.recurring }}{{ e.label }}</span>
+              {% else %}
               <span class="block truncate rounded px-1 text-[11px] leading-5
-                {% if e.planned %}border border-dashed border-amber-500 text-amber-800 dark:text-amber-200{% elif e.recurring %}bg-violet-100 text-violet-900 dark:bg-violet-900/50 dark:text-violet-200{% else %}bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200{% endif %}">{{ e.label }}</span>
+                {% if e.planned %}border border-dashed border-amber-500 text-amber-800 dark:text-amber-200{% elif e.recurring %}bg-violet-100 text-violet-900 dark:bg-violet-900/50 dark:text-violet-200{% else %}bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200{% endif %}">{{ '↻ ' if e.recurring }}{{ e.label }}</span>
+              {% endif %}
             {% endfor %}
             {% if items|length > 3 %}<span class="block text-[11px] text-slate-500">+{{ items|length - 3 }} meer</span>{% endif %}
           </span>
@@ -78,10 +89,11 @@
     {% for e in list %}
     <li class="flex items-center gap-3 py-2 text-sm">
       <span class="num w-[5.5rem] shrink-0 whitespace-nowrap text-slate-500">{{ e.day|datum }}</span>
-      <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full {{ 'border-2 border-amber-500' if e.planned else ('bg-violet-500' if e.recurring else 'bg-slate-400') }}"></span>
+      <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full {{ 'ring-2 ring-amber-500' if e.planned }} {{ '' if e.tag_color else ('bg-violet-500' if e.recurring else 'bg-slate-400') }}" {% if e.tag_color %}style="background-color: {{ e.tag_color }}"{% endif %}></span>
       <span class="min-w-0 flex-1">
         {% if e.tx_id %}<a class="block truncate font-medium hover:underline" href="{{ url_for('transactions.detail', tx_id=e.tx_id) }}">{{ e.label }}</a>{% else %}<span class="block truncate font-medium">{{ e.label }}</span>{% endif %}
         <span class="block truncate text-xs text-slate-500">{{ e.account }}{% if e.category %} · {{ e.category }}{% endif %} · {% if e.planned %}{{ 'te bevestigen' if e.overdue else 'verwacht' }}{% elif e.recurring %}herhalend{% else %}overig{% endif %}</span>
+        {% if e.tags %}<span class="mt-0.5 flex flex-wrap gap-1">{% for name, color in e.tags %}<span class="tag-chip rounded px-1.5 text-[11px] font-medium" style="--tag: {{ color }}">#{{ name }}</span>{% endfor %}</span>{% endif %}
       </span>
       <span class="num shrink-0 font-semibold {{ 'text-amber-700 dark:text-amber-300' if e.planned }}">{{ e.cents|eur }}</span>
     </li>
