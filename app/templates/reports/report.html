@@ -16,7 +16,17 @@
   </p>
 {% endif %}
 
-{% if slug == 'trends' %}
+{% if slug == 'vaste-lasten' %}
+<div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+  {% for k in report.extras.kpis %}
+  <div class="card !p-4 {{ 'col-span-2 lg:col-span-1 ring-1 ring-violet-300 dark:ring-violet-700' if k.tone == 'fixed' }}">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ k.label }}</p>
+    <p class="num mt-1 text-xl font-bold {{ 'text-violet-700 dark:text-violet-300' if k.tone == 'fixed' }}">
+      {% if k.value is none %}—{% elif k.kind == 'pct' %}{{ ('%.0f'|format(k.value)) }}%{% elif k.kind == 'int' %}{{ k.value }}{% else %}{{ k.value|eur }}{% endif %}</p>
+  </div>
+  {% endfor %}
+</div>
+{% elif slug == 'trends' %}
 <form method="get" class="card mb-4 !p-4" x-data="{ n: {{ report.extras.selected|length }} }">
   {% for k, v in query.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
   <fieldset><legend class="label">Categorieën</legend>

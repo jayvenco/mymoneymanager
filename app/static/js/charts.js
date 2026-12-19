@@ -12,6 +12,7 @@
     var text = dark() ? "#cbd5e1" : "#475569";
     var money = cfg.currency !== false;
     var isCircular = cfg.type === "doughnut" || cfg.type === "pie";
+    var horizontal = !!(cfg.options && cfg.options.indexAxis === "y");
     var links = cfg.links || null;
     canvas._chart = new Chart(canvas, {
       type: cfg.type || "line",
@@ -25,14 +26,18 @@
         plugins: {
           legend: { display: cfg.legend !== false && (cfg.datasets.length > 1 || isCircular), labels: { color: text } },
           tooltip: { callbacks: { label: function (ctx) {
-            var v = isCircular ? ctx.parsed : ctx.parsed.y;
+            var v = isCircular ? ctx.parsed : (horizontal ? ctx.parsed.x : ctx.parsed.y);
             return (ctx.dataset.label ? ctx.dataset.label + ": " : (isCircular ? ctx.label + ": " : "")) + (money ? nf.format(v) : v);
           } } },
         },
-        scales: isCircular ? {} : {
+        scales: isCircular ? {} : (horizontal ? {
+          // Horizontale staven: categorieën op de y-as, bedragen op de x-as.
+          x: { stacked: !!cfg.stacked, grid: { color: grid }, ticks: { color: text, maxTicksLimit: 8, callback: function (v) { return money ? nf.format(v) : v; } } },
+          y: { stacked: !!cfg.stacked, grid: { display: false }, ticks: { color: text, autoSkip: false } },
+        } : {
           x: { stacked: !!cfg.stacked, grid: { display: false }, ticks: { color: text, maxTicksLimit: 12 } },
           y: { stacked: !!cfg.stacked, grid: { color: grid }, ticks: { color: text, callback: function (v) { return money ? nf.format(v) : v; } } },
-        },
+        }),
       }, cfg.options || {}),
     });
   }

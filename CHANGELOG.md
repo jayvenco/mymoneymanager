@@ -9,6 +9,12 @@ Alle noemenswaardige wijzigingen staan hier. Formaat: [Keep a Changelog](https:/
 - Oneindige recursie in SQLAlchemy (`relationships.py … entity`) bij het opstarten onder gunicorn: mappers worden vooraf geconfigureerd en de scheduler start pas ná de fork (`gunicorn.conf.py`).
 
 ### Toegevoegd
+- Rapport **Vaste lasten**: kerncijfers en vier grafieken (maandbalken inkomsten/vaste lasten/overige uitgaven, afgelopen maand per vaste last vs de maand ervoor, alle vaste lasten per maand, verdeling per categorie).
+
+### Opgelost
+- Horizontale staafgrafieken (o.a. Toplijsten) hadden verwisselde assen.
+
+### Toegevoegd
 - Elke nieuwe tag krijgt automatisch een eigen kleur (palet van 14); bestaande grijze tags worden via een databasemigratie (alleen gegevens) gekleurd. De kalender gebruikt de kleur van de eerste tag, met een kleurenlegenda.
 - **Kalender** met herhalende, overige en verwachte kosten gemarkeerd.
 - **Historie** met alle uitgaven per maand. Op mobiel staan Rekeningen en Spaardoelen onder Opties.

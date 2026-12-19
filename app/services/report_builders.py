@@ -15,6 +15,7 @@ from . import report_core as core
 from . import transactions as tx_svc
 from .household import get_household, household_id, members, members_by_id
 from .people import HOUSEHOLD, JOINT, PersonFilter, person_transaction_clause
+from .report_fixed import build_fixed_costs
 from .report_model import Cell, D, M, N, P, Report, Section, T, series
 
 JOINT_COLOR = "#0ea5e9"
@@ -1201,6 +1202,7 @@ def build_one_offs(params: core.ReportParams, user=None) -> Report:
 
 
 BUILDERS = {
+    "vaste-lasten": build_fixed_costs,
     "cashflow": build_cashflow,
     "categorieen": build_categories,
     "per-persoon": build_per_person,
@@ -1215,6 +1217,7 @@ BUILDERS = {
 
 REPORT_TABS = [
     ("overview", "Overzicht"),
+    ("vaste-lasten", "Vaste lasten"),
     ("cashflow", "Cashflow"),
     ("categorieen", "Categorieën"),
     ("per-persoon", "Per persoon"),

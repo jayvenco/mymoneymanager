@@ -19,7 +19,7 @@
 <section class="card !p-0 overflow-hidden" aria-labelledby="sec-{{ sec.key }}">
   {% if not hide_title %}<h2 id="sec-{{ sec.key }}" class="px-5 pt-5 text-lg font-semibold">{{ sec.title }}</h2>{% endif %}
   {% if sec.chart %}
-    <div class="px-5 pt-4 {{ 'h-72' if sec.chart.type != 'doughnut' else 'h-80' }}">
+    <div class="px-5 pt-4" style="height: {{ (sec.chart.height or (320 if sec.chart.type == 'doughnut' else 288)) + 16 }}px">
       <canvas data-chart='{{ sec.chart|tojson|forceescape }}' role="img" aria-label="Grafiek: {{ sec.title }}"></canvas>
     </div>
   {% endif %}
