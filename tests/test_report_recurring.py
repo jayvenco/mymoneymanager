@@ -46,3 +46,24 @@ def test_page_and_exports(configured, ids, data):  # noqa: F811
         assert configured.get(f"/rapportages/terugkerend/export/{fmt}{q}").status_code == 200
     wb = load_workbook(io.BytesIO(configured.get(f"/rapportages/terugkerend/export/xlsx{q}").data))
     assert len(wb.worksheets) >= 3
+
+
+def test_transfer_rules_listed_separately(app, ids, data):  # noqa: F811
+    from datetime import date
+
+    from app.extensions import db
+    from app.models import RecurringRule
+
+    with app.app_context():
+        db.session.add(
+            RecurringRule(
+                household_id=1, name="Sparen", type="transfer", amount_cents=25000,
+                account_id=ids["acc"]["Betaal Admin"], to_account_id=ids["acc"]["Spaar Partner"],
+                frequency="monthly", interval=1, next_date=date(2026, 4, 5), anchor_day=5,
+                auto_create=True, is_active=True,
+            )
+        )  # fmt: skip
+        db.session.commit()
+        rep = build_recurring(params(), admin())
+        assert [r[0].v for r in section(rep, "overboekingen").rows] == ["Sparen"]
+        assert len(section(rep, "alle").rows) == 4  # overboeking telt niet als uitgave

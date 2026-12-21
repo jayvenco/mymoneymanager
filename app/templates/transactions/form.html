@@ -118,7 +118,7 @@
   <div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700" x-data="{ repeat: {{ 'true' if values.repeat else 'false' }} }">
     <label class="flex items-start gap-2 text-sm">
       <input type="checkbox" name="repeat" value="1" class="mt-0.5 h-4 w-4 rounded" x-model="repeat" {{ 'checked' if values.repeat }}>
-      <span><strong x-text="type === 'income' ? 'Periodiek bijschrijven' : 'Periodiek herhalen'"></strong> — <span x-text="type === 'income' ? 'bijvoorbeeld salaris: elke periode wordt dit bedrag automatisch toegevoegd aan je inkomsten.' : 'deze transactie wordt automatisch opnieuw aangemaakt.'"></span></span>
+      <span><strong x-text="type === 'income' ? 'Periodiek bijschrijven' : (type === 'transfer' ? 'Periodiek overboeken' : 'Periodiek herhalen')"></strong> — <span x-text="type === 'income' ? 'bijvoorbeeld salaris: elke periode wordt dit bedrag automatisch toegevoegd aan je inkomsten.' : (type === 'transfer' ? 'bijvoorbeeld sparen: elke periode wordt dit bedrag automatisch overgeboekt.' : 'deze transactie wordt automatisch opnieuw aangemaakt.')"></span></span>
     </label>
     <div x-show="repeat" x-cloak class="mt-3 flex flex-wrap items-center gap-3">
       <label class="label !mb-0" for="f-repeat-freq">Hoe vaak</label>

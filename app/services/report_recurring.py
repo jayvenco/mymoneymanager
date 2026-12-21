@@ -140,6 +140,35 @@ def build_recurring(params: core.ReportParams, user=None) -> Report:
     listing.total = [T("Totaal"), T(""), T(""), T(""), T(""), M(per_month), T("")]
     report.sections.append(listing)
 
+    # --- 3b. Terugkerende overboekingen (geen kosten, dus apart) ----------------------------------
+    transfers = [
+        r
+        for r in recurring_svc.visible_rules(user, active_only=True)
+        if r.type == "transfer" and _owned_by(params.person, r.account)
+    ]
+    if transfers:
+        moves = Section(
+            "overboekingen",
+            "Terugkerende overboekingen",
+            ["Omschrijving", "Van", "Naar", "Frequentie", "Bedrag", "Per maand", "Volgende"],
+            numeric_from=4,
+            note="Overboekingen zijn geen uitgaven en tellen niet mee in de totalen hierboven.",
+        )
+        for r in sorted(transfers, key=lambda r: r.next_date):
+            every = FREQ_LABEL[r.frequency] + (f" (elke {r.interval})" if r.interval > 1 else "")
+            moves.rows.append(
+                [
+                    T(r.name),
+                    T(r.account.name),
+                    T(r.to_account.name if r.to_account else "—"),
+                    T(every),
+                    M(r.amount_cents),
+                    M(monthly_equivalent(r.amount_cents, r.frequency, r.interval)),
+                    T(r.next_date.strftime("%d-%m-%Y")),
+                ]
+            )
+        report.sections.append(moves)
+
     # --- 4. Gemarkeerde uitgaven die herzien moeten worden ------------------------------------------
     items = [
         i

@@ -9,6 +9,7 @@ Alle noemenswaardige wijzigingen staan hier. Formaat: [Keep a Changelog](https:/
 - Oneindige recursie in SQLAlchemy (`relationships.py … entity`) bij het opstarten onder gunicorn: mappers worden vooraf geconfigureerd en de scheduler start pas ná de fork (`gunicorn.conf.py`).
 
 ### Toegevoegd
+- Overboekingen: het vinkje heet nu ‘Periodiek overboeken’ (bijv. sparen) en terugkerende overboekingen staan in het rapport Terugkerende uitgaven.
 - Rapport **Terugkerende uitgaven**: alle actieve terugkerende uitgaven, verwachte kosten per maand voor de komende 12 maanden (grafiek), overzicht per frequentie en de als terugkerend gemarkeerde uitgaven met herzieningsstatus. Export naar CSV/Excel/PDF.
 - Rapport **Vaste lasten**: kerncijfers en vier grafieken (maandbalken inkomsten/vaste lasten/overige uitgaven, afgelopen maand per vaste last vs de maand ervoor, alle vaste lasten per maand, verdeling per categorie).
 

@@ -153,3 +153,28 @@ def test_private_account_rule_hidden_from_partner(app, configured, partner_clien
     )
     assert "Geheim loon" in configured.get("/vaste-lasten/").get_data(as_text=True)
     assert "Geheim loon" not in partner_client.get("/vaste-lasten/").get_data(as_text=True)
+
+
+def test_transfer_can_repeat_and_is_generated(app, configured, ids):
+    resp = configured.post(
+        "/transacties/",
+        data=tx_form(
+            ids,
+            type="transfer",
+            amount="250,00",
+            account_id=ids["acc"]["Betaal Admin"],
+            to_account_id=ids["acc"]["Spaar Partner"],
+            date="05-01-2026",
+            description="Sparen",
+            repeat="1",
+            repeat_frequency="monthly",
+        ),
+    )
+    assert resp.status_code in (200, 204, 302)
+    with app.app_context():
+        rule = db.session.query(RecurringRule).filter_by(name="Sparen").one()
+        assert rule.type == "transfer" and rule.to_account_id == ids["acc"]["Spaar Partner"]
+        # verleden termijnen zijn bij het opslaan al ingehaald (overboekingen, de hele reeks)
+        txs = db.session.query(Transaction).filter_by(description="Sparen").all()
+        assert len(txs) >= 2 and all(t.type == "transfer" for t in txs)
+        assert all(t.to_account_id == ids["acc"]["Spaar Partner"] for t in txs)
