@@ -16,7 +16,7 @@
   </p>
 {% endif %}
 
-{% if slug == 'vaste-lasten' %}
+{% if slug in ('vaste-lasten', 'terugkerend') %}
 <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
   {% for k in report.extras.kpis %}
   <div class="card !p-4 {{ 'col-span-2 lg:col-span-1 ring-1 ring-violet-300 dark:ring-violet-700' if k.tone == 'fixed' }}">
