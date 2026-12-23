@@ -106,20 +106,15 @@ def test_overview_lists_active_rules_sorted_with_totals(app, ids, data):
     with app.app_context():
         r = build_fixed_costs(params(), admin())
         sec = section(r, "overzicht")
-        assert [row[0].v for row in sec.rows] == [
-            "Huur",
-            "Verzekering",
-            "Internet",
-            "Sport",
-        ]  # oud abonnement ontbreekt
-        assert [row[3].v for row in sec.rows] == [90000, 10000, 5000, 4333]
-        assert sec.total[3].v == 109333 and sec.total[4].v == 109333 * 12
-        assert (
-            sec.chart["options"] == {"indexAxis": "y"}
-            and len(sec.chart["data" if False else "labels"]) == 4
-        )
+        # regels plus vaste lasten die alleen als transactie zijn geboekt; oud abonnement ontbreekt
+        names = ["Huur", "Gas en licht", "Verzekering", "Internet", "Sport", "Netflix"]
+        assert [row[0].v for row in sec.rows] == names
+        amounts = [90000, 20000, 10000, 5000, 4333, 1500]
+        assert [row[3].v for row in sec.rows] == amounts
+        assert sec.total[3].v == 130833 and sec.total[4].v == 130833 * 12
+        assert sec.chart["options"] == {"indexAxis": "y"} and sec.chart["labels"] == names
         kpis = {k["label"]: k["value"] for k in r.extras["kpis"]}
-        assert kpis["Vaste lasten per maand"] == 109333 and kpis["Aantal vaste lasten"] == 4
+        assert kpis["Vaste lasten per maand"] == 130833 and kpis["Aantal vaste lasten"] == 6
 
 
 def test_last_month_compares_with_month_before(app, ids, data):
@@ -169,12 +164,17 @@ def test_person_filter_limits_rules_and_transactions(app, ids, data):
         assert [row[0].v for row in section(r, "overzicht").rows] == [
             "Internet",
             "Sport",
+            "Netflix",
         ]  # Betaal Admin
         last = {row[0].v for row in section(r, "afgelopen-maand").rows}
         assert last == {"Internet", "Netflix"}
         joint = PersonFilter("joint", "joint")
         rj = build_fixed_costs(params(joint), admin())
-        assert {row[0].v for row in section(rj, "overzicht").rows} == {"Huur", "Verzekering"}
+        assert {row[0].v for row in section(rj, "overzicht").rows} == {
+            "Huur",
+            "Verzekering",
+            "Gas en licht",
+        }
 
 
 def test_page_exports_and_all_people(configured, ids, data):
@@ -227,3 +227,25 @@ def test_demo_data_renders_fixed_costs(app):
     client.post("/login", data={"username": "demo", "password": "demo-wachtwoord-1"})
     html = client.get("/rapportages/vaste-lasten").get_data(as_text=True)
     assert "Huur" in html and "Zorgverzekering" in html and "Vaste lasten per maand" in html
+
+
+def test_rent_booked_without_rule_shows_up(app, ids):
+    with app.app_context():
+        tx(ids, date(2026, 3, 1), 110000, "Hypotheek", cat="Huur/Hypotheek", acc="Gezamenlijk")
+        db.session.commit()
+        rep = build_fixed_costs(params(), admin())
+        assert [r[0].v for r in section(rep, "overzicht").rows] == ["Hypotheek"]
+        assert rep.extras["kpis"][0]["value"] == 110000
+        assert [r[0].v for r in section(rep, "maandtaart").rows] == ["Hypotheek"]
+
+
+def test_month_pie_can_go_back_in_time(app, configured, ids, data):
+    with app.app_context():
+        rep = build_fixed_costs(params(), admin(), month="2026-01")
+        pie = section(rep, "maandtaart")
+        assert pie.total[2].v == 94500 and rep.extras["month"] == "2026-01"
+        assert rep.extras["month_prev"] is None and rep.extras["month_next"] == "2026-02"
+        # onzin valt terug op de huidige maand
+        assert build_fixed_costs(params(), admin(), month="x").extras["month"] == "2026-03"
+    resp = configured.get("/rapportages/vaste-lasten?maand=2026-01")
+    assert resp.status_code == 200 and 'name="maand"' in resp.get_data(as_text=True)

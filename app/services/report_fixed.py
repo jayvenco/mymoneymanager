@@ -4,7 +4,9 @@ Een uitgave telt als *vaste last* als ze bij een vaste-lastregel hoort, als teru
 gemarkeerd, of in de categorie 'Vaste lasten' (of een subcategorie) valt.
 """
 
-from sqlalchemy import case, or_, select
+from datetime import date as Date
+
+from sqlalchemy import case, func, or_, select
 
 from ..extensions import db
 from ..models import Category, Transaction
@@ -14,6 +16,7 @@ from .agenda import _owned_by
 from .household import household_id
 from .periods import fin_month_expr, financial_month, months_between, shift_ym, ym_of
 from .report_model import M, N, P, Report, Section, T, series
+from .tag_colors import PALETTE
 
 FIXED_COLOR = "#7c3aed"
 INCOME_COLOR = "#10b981"
@@ -94,10 +97,128 @@ def _fixed_by_label(params: core.ReportParams, ym: str, user=None) -> dict[str, 
     return {(name or "(zonder omschrijving)"): int(total) for name, total in rows}
 
 
-def build_fixed_costs(params: core.ReportParams, user=None) -> Report:
+def _categories() -> dict[int, Category]:
+    rows = db.session.execute(select(Category).where(Category.household_id == household_id()))
+    return {c.id: c for c in rows.scalars()}
+
+
+def _fixed_rows(params: core.ReportParams, ym: str, user=None) -> list[tuple]:
+    """Geboekte vaste lasten in één financiële maand: (omschrijving, categorie-id, regel-id, cents)."""
+    query = core.base_query(
+        params,
+        financial_month(ym, params.start_day),
+        [
+            Transaction.description,
+            Transaction.category_id,
+            Transaction.recurring_rule_id,
+            Transaction.amount_cents,
+        ],
+        types=("expense",),
+        user=user,
+    ).where(_is_fixed())
+    return [tuple(row) for row in db.session.execute(query)]
+
+
+def _slice_color(category_id: int | None) -> str:
+    """Eén vaste, goed te onderscheiden kleur per categorie (gelijk in elke maand)."""
+    if category_id is None:
+        return "#94a3b8"
+    ids = sorted(fixed_category_ids())
+    position = ids.index(category_id) if category_id in ids else category_id
+    return PALETTE[position % len(PALETTE)]
+
+
+def _month_choices(params: core.ReportParams, current: str, user=None) -> list[str]:
+    """Alle financiële maanden vanaf de eerste boeking t/m nu, nieuwste eerst."""
+    everything = core.Period(Date(1900, 1, 1), financial_month(current, params.start_day).end)
+    first = db.session.execute(
+        core.base_query(params, everything, [func.min(Transaction.date)], user=user)
+    ).scalar()
+    start = ym_of(first, params.start_day) if first else current
+    return months_between(min(start, current), current)[::-1]
+
+
+def _month_pie(ym: str, params: core.ReportParams, user=None) -> Section:
+    cats = _categories()
+    items: dict[tuple[str, int | None], int] = {}
+    for description, cat_id, _rule_id, cents in _fixed_rows(params, ym, user):
+        name = description or (cats[cat_id].name if cat_id in cats else "(zonder omschrijving)")
+        items[(name, cat_id)] = items.get((name, cat_id), 0) + cents
+    per_cat: dict[int | None, int] = {}
+    for (_name, cat_id), cents in items.items():
+        per_cat[cat_id] = per_cat.get(cat_id, 0) + cents
+    total = sum(items.values())
+    slices = sorted(per_cat.items(), key=lambda kv: -kv[1])
+    return Section(
+        "maandtaart",
+        f"Vaste lasten in {_short(ym)}",
+        ["Vaste last", "Categorie", "Bedrag", "Aandeel"],
+        numeric_from=2,
+        chart={
+            "type": "doughnut",
+            "labels": [cats[c].name if c in cats else "Zonder categorie" for c, _v in slices],
+            "datasets": [
+                {
+                    "data": [round(v / 100, 2) for _c, v in slices],
+                    "backgroundColor": [_slice_color(c) for c, _v in slices],
+                    "borderWidth": 0,
+                }
+            ],
+            "legend": True,
+        }
+        if slices
+        else None,
+        rows=[
+            [
+                T(name),
+                T(cats[cat_id].name if cat_id in cats else "—"),
+                M(cents),
+                P(cents / total * 100 if total else None),
+            ]
+            for (name, cat_id), cents in sorted(items.items(), key=lambda kv: -kv[1])
+        ],
+        total=[T("Totaal"), T(""), M(total), P(100.0 if total else None)],
+        note=None if items else "Geen vaste lasten geboekt in deze maand.",
+    )
+
+
+def _unruled_fixed(params: core.ReportParams, current: str, rules, user=None) -> list[dict]:
+    """Vaste lasten die als losse transactie zijn geboekt (zonder regel), bijv. huur.
+
+    Per omschrijving telt de laatste maand (deze of de vorige) als maandbedrag.
+    """
+    cats = _categories()
+    known_names = {n.casefold() for r in rules for n in (r.name, r.description) if n}
+    known_amounts = {(r.category_id, r.amount_cents) for r in rules}
+    found: dict[str, dict] = {}
+    for ym in (current, shift_ym(current, -1)):
+        month: dict[str, dict] = {}
+        for description, cat_id, rule_id, cents in _fixed_rows(params, ym, user):
+            cat = cats.get(cat_id)
+            name = description or (cat.name if cat else "(zonder omschrijving)")
+            if rule_id or name.casefold() in known_names or (cat_id, cents) in known_amounts:
+                continue
+            entry = month.setdefault(name.casefold(), {"name": name, "cat": cat, "cents": 0})
+            entry["cents"] += cents
+        for key, entry in month.items():
+            found.setdefault(key, entry)
+    return list(found.values())
+
+
+def build_fixed_costs(params: core.ReportParams, user=None, month: str | None = None) -> Report:
     report = Report("vaste-lasten", "Vaste lasten")
     start_day = params.start_day
     current = ym_of(params.today, start_day)
+
+    # --- 0. Taartgrafiek van een gekozen maand ---------------------------------------------------
+    choices = _month_choices(params, current, user)
+    selected = month if month in choices else current
+    report.sections.append(_month_pie(selected, params, user))
+    at = choices.index(selected)
+    report.extras["month"] = selected
+    report.extras["month_choices"] = [(m, _short(m)) for m in choices]
+    report.extras["month_prev"] = choices[at + 1] if at + 1 < len(choices) else None
+    report.extras["month_next"] = choices[at - 1] if at else None
 
     # --- 1. Inkomsten vs vaste lasten vs overige uitgaven (12 maanden) --------------------------
     end_ym = ym_of(min(params.period.end, params.today), start_day)
@@ -211,11 +332,29 @@ def build_fixed_costs(params: core.ReportParams, user=None) -> Report:
         for r in recurring_svc.visible_rules(user, active_only=True)
         if r.type == "expense" and _owned_by(params.person, r.account)
     ]
-    rows_data = sorted(
-        ((r, monthly_equivalent(r.amount_cents, r.frequency, r.interval)) for r in rules),
-        key=lambda pair: -pair[1],
-    )
-    per_month = sum(m for _r, m in rows_data)
+    lines = [
+        {
+            "name": r.name,
+            "cat": r.category,
+            "every": FREQ_LABEL[r.frequency] + (f" (elke {r.interval})" if r.interval > 1 else ""),
+            "amount": r.amount_cents,
+            "month": monthly_equivalent(r.amount_cents, r.frequency, r.interval),
+            "next": r.next_date.strftime("%d-%m-%Y"),
+        }
+        for r in rules
+    ] + [
+        {
+            "name": e["name"],
+            "cat": e["cat"],
+            "every": "Uit transacties",
+            "amount": e["cents"],
+            "month": e["cents"],
+            "next": "—",
+        }
+        for e in _unruled_fixed(params, current, rules, user)
+    ]
+    lines.sort(key=lambda line: -line["month"])
+    per_month = sum(line["month"] for line in lines)
     overview = Section(
         "overzicht",
         "Alle vaste lasten per maand",
@@ -223,37 +362,38 @@ def build_fixed_costs(params: core.ReportParams, user=None) -> Report:
         numeric_from=2,
         chart={
             "type": "bar",
-            "labels": [r.name for r, _m in rows_data],
+            "labels": [line["name"] for line in lines],
             "datasets": [
                 {
                     "label": "Per maand",
-                    "data": [round(m / 100, 2) for _r, m in rows_data],
+                    "data": [round(line["month"] / 100, 2) for line in lines],
                     "backgroundColor": [
-                        r.category.color if r.category else FIXED_COLOR for r, _m in rows_data
+                        _slice_color(line["cat"].id) if line["cat"] else FIXED_COLOR
+                        for line in lines
                     ],
                     "borderRadius": 4,
                 }
             ],
             "legend": False,
             "options": {"indexAxis": "y"},
-            "height": max(240, 34 * len(rows_data) + 80),
+            "height": max(240, 34 * len(lines) + 80),
         }
-        if rows_data
+        if lines
         else None,
-        note=None
-        if rows_data
-        else "Nog geen vaste lasten. Maak ze aan onder Vaste lasten of vink ‘Periodiek herhalen’ aan bij een nieuwe uitgave.",
+        note="‘Uit transacties’ = geboekt in de categorie Vaste lasten (of als terugkerend gemarkeerd) "
+        "zonder vaste-lastregel; die tellen als maandbedrag."
+        if lines
+        else "Nog geen vaste lasten. Boek ze in de categorie Vaste lasten of vink ‘Periodiek herhalen’ aan.",
     )
-    for r, m in rows_data:
-        every = FREQ_LABEL[r.frequency] + (f" (elke {r.interval})" if r.interval > 1 else "")
+    for line in lines:
         overview.rows.append(
             [
-                T(r.name),
-                T(every),
-                M(r.amount_cents),
-                M(m),
-                M(m * 12),
-                T(r.next_date.strftime("%d-%m-%Y")),
+                T(line["name"]),
+                T(line["every"]),
+                M(line["amount"]),
+                M(line["month"]),
+                M(line["month"] * 12),
+                T(line["next"]),
             ]
         )
     overview.total = [T("Totaal"), T(""), T(""), M(per_month), M(per_month * 12), T("")]
@@ -261,15 +401,16 @@ def build_fixed_costs(params: core.ReportParams, user=None) -> Report:
 
     # --- 4. Verdeling per categorie ------------------------------------------------------------------
     by_cat: dict[str, tuple[int, str]] = {}
-    for r, m in rows_data:
-        name = r.category.name if r.category else "Zonder categorie"
-        color = r.category.color if r.category else "#94a3b8"
+    for line in lines:
+        cat, m = line["cat"], line["month"]
+        name = cat.name if cat else "Zonder categorie"
+        color = _slice_color(cat.id if cat else None)
         by_cat[name] = (by_cat.get(name, (0, color))[0] + m, color)
     cats = sorted(by_cat.items(), key=lambda kv: -kv[1][0])
     if cats:
         share = Section(
             "categorie",
-            "Verdeling over categorieën",
+            "Verdeling over categorieën (gemiddeld per maand)",
             ["Categorie", "Per maand", "Aandeel"],
             chart={
                 "type": "doughnut",
@@ -308,7 +449,7 @@ def build_fixed_costs(params: core.ReportParams, user=None) -> Report:
             "kind": "money",
             "tone": "",
         },
-        {"label": "Aantal vaste lasten", "value": len(rows_data), "kind": "int", "tone": ""},
+        {"label": "Aantal vaste lasten", "value": len(lines), "kind": "int", "tone": ""},
     ]
     return report
 

@@ -14,6 +14,7 @@ from ...services.report_builders import (
     BUILDERS,
     REPORT_TABS,
     build_categories,
+    build_fixed_costs,
     build_overview,
     build_tags,
     build_trends,
@@ -121,6 +122,8 @@ def make_report(slug: str, params: core.ReportParams):
     if slug == "jaar":
         year = _int(request.args.get("jaar"))
         return build_year(params, year=year if year and 2000 <= year <= 2100 else None)
+    if slug == "vaste-lasten":
+        return build_fixed_costs(params, month=request.args.get("maand"))
     builder = BUILDERS.get(slug)
     if builder is None:
         abort(404)
@@ -138,7 +141,9 @@ def _context(slug: str, params: core.ReportParams, report) -> dict:
         "compare_choices": core.COMPARE_CHOICES,
         "meta": meta_for(params),
         "extra_query": {
-            k: v for k, v in request.args.items(multi=False) if k in {"cat", "stijl", "jaar"}
+            k: v
+            for k, v in request.args.items(multi=False)
+            if k in {"cat", "stijl", "jaar", "maand"}
         },
     }
 

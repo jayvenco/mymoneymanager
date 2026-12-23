@@ -68,6 +68,20 @@
 </div>
 {% endif %}
 
+{% if slug == 'vaste-lasten' %}
+<form method="get" class="card mb-4 !p-3 flex flex-wrap items-end gap-2">
+  {% for k, v in query.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  {% set prev = report.extras.month_prev %}{% set next = report.extras.month_next %}
+  {% if prev %}<a class="btn-secondary" href="{{ url_for('reports.show', slug=slug, maand=prev, **query) }}" aria-label="Vorige maand">{{ icon('chevron-left', '!h-4 !w-4') }}</a>{% endif %}
+  <div><label class="label" for="vl-month">Maand voor de taartgrafiek</label>
+    <select class="input !py-2 !w-auto" id="vl-month" name="maand" data-submit-on-change>
+      {% for key, label in report.extras.month_choices %}<option value="{{ key }}" {{ 'selected' if report.extras.month == key }}>{{ label }}</option>{% endfor %}
+    </select></div>
+  {% if next %}<a class="btn-secondary" href="{{ url_for('reports.show', slug=slug, maand=next, **query) }}" aria-label="Volgende maand">{{ icon('chevron-right', '!h-4 !w-4') }}</a>{% endif %}
+  <noscript><button class="btn-secondary">Tonen</button></noscript>
+</form>
+{% endif %}
+
 {% if report.insights %}
 <section class="card mb-4 !p-4" aria-labelledby="insights"><h2 id="insights" class="mb-2 font-semibold">Wat valt op?</h2>
   <ul class="list-disc space-y-1 pl-5 text-sm">{% for line in report.insights %}<li>{{ line }}</li>{% endfor %}</ul></section>
