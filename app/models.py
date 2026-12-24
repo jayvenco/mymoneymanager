@@ -359,3 +359,25 @@ class AppSetting(db.Model):
             row.value = value
         else:
             db.session.add(AppSetting(key=key, value=value))
+
+
+class PortfolioSnapshot(db.Model):
+    """Beleggingsposities uit een geïmporteerd overzicht (bijv. DEGIRO), per peildatum."""
+
+    __tablename__ = "portfolio_snapshot"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(ForeignKey("household.id"), index=True)
+    source: Mapped[str] = mapped_column(db.String(20))
+    date: Mapped[Date] = mapped_column()
+    positions_json: Mapped[str] = mapped_column(db.Text, default="[]")
+    cash_cents: Mapped[int] = mapped_column(default=0)
+    total_cents: Mapped[int] = mapped_column(default=0)
+
+    __table_args__ = (
+        db.UniqueConstraint("household_id", "source", "date", name="uq_snapshot_source_date"),
+    )
+
+    @property
+    def positions(self) -> list[dict]:
+        return json.loads(self.positions_json or "[]")

@@ -2,6 +2,7 @@
 {% block title %}Investeren · {{ app_name }}{% endblock %}
 {% block content %}
 <h1 class="mb-5 text-2xl font-bold tracking-tight">Investeren</h1>
+<h2 class="mb-3 text-lg font-semibold">Bitvavo (live)</h2>
 {% if configured %}
   <div id="bitvavo" hx-get="{{ url_for('investeren.balance') }}" hx-trigger="load, every 60s" hx-swap="innerHTML" aria-live="polite">
     <div class="skeleton h-40"></div>
@@ -15,5 +16,49 @@
       <li>Pas de wijziging toe; de container start opnieuw en het saldo verschijnt hier.</li>
     </ol>
   </div>
+{% endif %}
+
+<h2 class="mb-3 mt-8 text-lg font-semibold">DEGIRO (import)</h2>
+{% if latest %}
+  <div class="card mb-4 !p-4">
+    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Waarde op {{ latest.date|datum }}</p>
+    <p class="num mt-1 text-2xl font-bold">{{ latest.total_cents|eur }}</p>
+    <p class="text-sm text-slate-500">Waarvan geld: <span class="num">{{ latest.cash_cents|eur }}</span></p>
+  </div>
+  {% if pie %}<div class="card mb-4" style="height: 340px"><canvas data-chart='{{ pie|tojson|forceescape }}' role="img" aria-label="Verdeling van je DEGIRO-portefeuille"></canvas></div>{% endif %}
+  {% if history %}<div class="card mb-4" style="height: 260px"><canvas data-chart='{{ history|tojson|forceescape }}' role="img" aria-label="Waarde van je DEGIRO-portefeuille per import"></canvas></div>{% endif %}
+  <div class="card mb-4 !p-0 overflow-x-auto">
+    <table class="w-full min-w-max text-left text-sm">
+      <thead class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800">
+        <tr><th scope="col" class="px-4 py-2.5">Product</th><th scope="col" class="px-4 py-2.5">ISIN</th><th scope="col" class="px-4 py-2.5 text-right">Aantal</th><th scope="col" class="px-4 py-2.5 text-right">Koers</th><th scope="col" class="px-4 py-2.5 text-right">Waarde</th></tr>
+      </thead>
+      <tbody>
+        {% for p in latest.positions %}
+          <tr class="border-b border-slate-100 dark:border-slate-800">
+            <th scope="row" class="px-4 py-2 font-semibold">{{ p.name }}</th>
+            <td class="px-4 py-2">{{ p.isin }}</td>
+            <td class="num px-4 py-2 text-right">{{ p.quantity|replace('.', ',') or '—' }}</td>
+            <td class="num px-4 py-2 text-right">{% if p.price %}{{ p.currency }} {{ p.price|replace('.', ',') }}{% else %}—{% endif %}</td>
+            <td class="num px-4 py-2 text-right">{{ p.value_cents|eur }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+<form method="post" action="{{ url_for('investeren.degiro_import') }}" enctype="multipart/form-data" class="card mb-4 max-w-2xl space-y-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="text-sm">Download bij DEGIRO het overzicht <strong>Portefeuille</strong> als <strong>CSV</strong> en kies het hier. De waarden zijn die van het moment van exporteren, niet live.</p>
+  <div><label class="label" for="dg-file">CSV-bestand</label><input class="input" id="dg-file" type="file" name="file" accept=".csv,text/csv" required></div>
+  <div><label class="label" for="dg-date">Stand op</label><input class="input !w-auto" id="dg-date" type="date" name="date" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></div>
+  <button class="btn-primary">Importeren</button>
+</form>
+{% if imports %}
+  <ul class="card max-w-2xl divide-y divide-slate-100 !py-1 text-sm dark:divide-slate-800">
+    {% for s in imports %}
+      <li class="flex items-center justify-between gap-3 py-2"><span>{{ s.date|datum }} · <span class="num">{{ s.total_cents|eur }}</span></span>
+        <form method="post" action="{{ url_for('investeren.degiro_delete', snapshot_id=s.id) }}" data-confirm="Deze import verwijderen?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost !min-h-[36px]">Verwijderen</button></form></li>
+    {% endfor %}
+  </ul>
 {% endif %}
 {% endblock %}

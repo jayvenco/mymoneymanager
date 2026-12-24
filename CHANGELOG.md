@@ -11,6 +11,7 @@ Alle noemenswaardige wijzigingen staan hier. Formaat: [Keep a Changelog](https:/
 - Oneindige recursie in SQLAlchemy (`relationships.py … entity`) bij het opstarten onder gunicorn: mappers worden vooraf geconfigureerd en de scheduler start pas ná de fork (`gunicorn.conf.py`).
 
 ### Toegevoegd
+- Investeren: DEGIRO-portefeuille importeren uit CSV, met verdeling, posities en waardeverloop per import.
 - Pagina **Investeren** (beheerder): live, alleen-lezen Bitvavo-saldo met koersen, staking en verdelingsgrafiek. Optioneel via `BITVAVO_API_KEY` / `BITVAVO_API_SECRET`.
 - Vaste lasten: taartgrafiek per maand met maandkeuze (terug in de tijd).
 
