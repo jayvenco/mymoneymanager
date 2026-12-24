@@ -29,12 +29,12 @@
       <div class="order-last flex w-full min-w-0 items-center gap-3 md:order-none md:w-auto">
         <span class="hidden font-semibold">{{ app_name }}</span>
         {% if person_options is defined %}
-        <form method="post" action="{{ url_for('settings.person') }}" class="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Persoonsfilter">
+        <form method="post" action="{{ url_for('settings.person') }}" class="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Persoonsfilter">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
           {% for opt in person_options %}
             <button name="person" value="{{ opt.key }}" aria-pressed="{{ 'true' if person.key == opt.key else 'false' }}"
-                    class="flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition aria-pressed:bg-white aria-pressed:shadow aria-pressed:text-slate-900 text-slate-600 dark:text-slate-300 dark:aria-pressed:bg-slate-700 dark:aria-pressed:text-white">
+                    class="flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition aria-pressed:bg-white aria-pressed:shadow aria-pressed:text-slate-900 text-slate-600 dark:text-slate-300 dark:aria-pressed:bg-slate-700 dark:aria-pressed:text-white">
               {% if opt.color %}<span class="inline-block h-2.5 w-2.5 rounded-full" style="background-color: {{ opt.color }}"></span>{% endif %}{{ opt.label }}
             </button>
           {% endfor %}

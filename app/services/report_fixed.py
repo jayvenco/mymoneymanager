@@ -39,11 +39,15 @@ def monthly_equivalent(amount_cents: int, frequency: str, interval: int) -> int:
 
 
 def fixed_category_ids() -> list[int]:
+    """'Vaste lasten' met subcategorieën, plus huur/hypotheek waar die ook onder hangt."""
+    name = func.lower(Category.name)
     roots = select(Category.id).where(
-        Category.household_id == household_id(), Category.name == "Vaste lasten"
+        Category.household_id == household_id(),
+        or_(name == "vaste lasten", name == "huur", name.like("%hypotheek%")),
     )
     children = select(Category.id).where(Category.parent_id.in_(roots))
-    return [*db.session.execute(roots).scalars(), *db.session.execute(children).scalars()]
+    found = [*db.session.execute(roots).scalars(), *db.session.execute(children).scalars()]
+    return list(dict.fromkeys(found))
 
 
 def _is_fixed():
@@ -185,13 +189,14 @@ def _month_pie(ym: str, params: core.ReportParams, user=None) -> Section:
 def _unruled_fixed(params: core.ReportParams, current: str, rules, user=None) -> list[dict]:
     """Vaste lasten die als losse transactie zijn geboekt (zonder regel), bijv. huur.
 
-    Per omschrijving telt de laatste maand (deze of de vorige) als maandbedrag.
+    Per omschrijving telt de laatste geboekte maand als maandbedrag. We kijken twee maanden terug
+    en één vooruit (huur wordt vaak vooraf of met een latere datum geboekt).
     """
     cats = _categories()
     known_names = {n.casefold() for r in rules for n in (r.name, r.description) if n}
     known_amounts = {(r.category_id, r.amount_cents) for r in rules}
     found: dict[str, dict] = {}
-    for ym in (current, shift_ym(current, -1)):
+    for ym in (shift_ym(current, offset) for offset in (1, 0, -1, -2)):
         month: dict[str, dict] = {}
         for description, cat_id, rule_id, cents in _fixed_rows(params, ym, user):
             cat = cats.get(cat_id)

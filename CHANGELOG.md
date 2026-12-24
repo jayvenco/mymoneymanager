@@ -5,6 +5,8 @@ Alle noemenswaardige wijzigingen staan hier. Formaat: [Keep a Changelog](https:/
 ## [Unreleased]
 
 ### Opgelost
+- Vaste lasten: huur/hypotheek verschijnt ook als de boeking twee maanden oud of vooruit gedateerd is, of als de categorie niet onder ‘Vaste lasten’ hangt.
+- Hoeken van knoppen, velden, kaarten en filters zijn iets minder rond.
 - Popups konden niet worden gesloten/geannuleerd en het thema-menu deed niets: inline `onclick`-handlers werden door de CSP geblokkeerd. Vervangen door `data-`attributen met gedelegeerde handlers; een test bewaakt dat er geen inline handlers meer zijn.
 - Oneindige recursie in SQLAlchemy (`relationships.py … entity`) bij het opstarten onder gunicorn: mappers worden vooraf geconfigureerd en de scheduler start pas ná de fork (`gunicorn.conf.py`).
 

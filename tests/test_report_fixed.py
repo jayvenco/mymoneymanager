@@ -249,3 +249,23 @@ def test_month_pie_can_go_back_in_time(app, configured, ids, data):
         assert build_fixed_costs(params(), admin(), month="x").extras["month"] == "2026-03"
     resp = configured.get("/rapportages/vaste-lasten?maand=2026-01")
     assert resp.status_code == 200 and 'name="maand"' in resp.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("day", [date(2026, 1, 3), date(2026, 2, 1), date(2026, 4, 1)])
+def test_mortgage_older_or_booked_ahead_is_listed(app, ids, day):
+    with app.app_context():
+        tx(ids, day, 110000, "Hypotheek", cat="Huur/Hypotheek", acc="Gezamenlijk")
+        db.session.commit()
+        sec = section(build_fixed_costs(params(), admin()), "overzicht")
+        assert [r[0].v for r in sec.rows] == ["Hypotheek"]
+
+
+def test_mortgage_category_outside_vaste_lasten_still_counts(app, ids):
+    from app.models import Category
+
+    with app.app_context():
+        db.session.get(Category, ids["cat"]["Huur/Hypotheek"]).parent_id = None
+        tx(ids, date(2026, 3, 1), 110000, "Woning", cat="Huur/Hypotheek", acc="Gezamenlijk")
+        db.session.commit()
+        sec = section(build_fixed_costs(params(), admin()), "overzicht")
+        assert [r[0].v for r in sec.rows] == ["Woning"]

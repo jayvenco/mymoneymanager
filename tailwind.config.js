@@ -17,6 +17,8 @@ module.exports = {
           [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => [n, `rgb(var(--c-brand-${n}) / <alpha-value>)`])
         ),
       },
+      // Iets minder ronde hoeken dan de Tailwind-standaard (niet vierkant).
+      borderRadius: { lg: "0.3125rem", xl: "0.4375rem", "2xl": "0.5625rem", "3xl": "0.75rem" },
       boxShadow: {
         card: "0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.05)",
       },
