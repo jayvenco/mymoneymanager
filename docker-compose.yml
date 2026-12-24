@@ -17,6 +17,8 @@ services:
       BACKUP_FREQUENCY: "${BACKUP_FREQUENCY:-monthly}"
       BACKUP_RETENTION_DAYS: "${BACKUP_RETENTION_DAYS:-360}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      BITVAVO_API_KEY: "${BITVAVO_API_KEY:-}"
+      BITVAVO_API_SECRET: "${BITVAVO_API_SECRET:-}"
     volumes:
       - /mnt/user/appdata/mymoneymanager/data:/data
       - /mnt/user/appdata/mymoneymanager/backups:/backups

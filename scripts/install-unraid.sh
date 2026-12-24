@@ -64,6 +64,19 @@ if ! docker pull "$IMAGE"; then
   exit 1
 fi
 
+# Bitvavo (optioneel, alleen-lezen key). Bewaard in een bestand of overgenomen uit de bestaande
+# container, zodat een herinstallatie de instelling niet wist.
+for VAR in BITVAVO_API_KEY BITVAVO_API_SECRET; do
+  FILE="$APPDATA/$(echo "$VAR" | tr '[:upper:]' '[:lower:]')"
+  VALUE="${!VAR:-}"
+  if [ -z "$VALUE" ]; then
+    VALUE="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$NAME" 2>/dev/null | sed -n "s/^$VAR=//p" || true)"
+  fi
+  if [ -z "$VALUE" ] && [ -s "$FILE" ]; then VALUE="$(cat "$FILE")"; fi
+  if [ -n "$VALUE" ]; then (umask 077; printf '%s' "$VALUE" > "$FILE"); fi
+  printf -v "$VAR" '%s' "$VALUE"
+done
+
 say "Container (opnieuw) aanmaken"
 if docker inspect "$NAME" >/dev/null 2>&1; then
   docker stop -t 30 "$NAME" >/dev/null 2>&1 || true
@@ -79,6 +92,7 @@ docker run -d --name "$NAME" \
   -e SECRET_KEY="$SECRET_KEY" \
   -e PUID="$PUID" -e PGID="$PGID" -e UMASK=022 \
   -e TZ="$TZ" -e HTTPS="$HTTPS" \
+  -e BITVAVO_API_KEY="$BITVAVO_API_KEY" -e BITVAVO_API_SECRET="$BITVAVO_API_SECRET" \
   -l net.unraid.docker.managed=dockerman \
   -l "net.unraid.docker.webui=http://[IP]:[PORT:8708]/" \
   -l "net.unraid.docker.icon=$ICON" \
@@ -91,6 +105,8 @@ if [ -d /boot/config/plugins/dockerMan ]; then
   if curl -fsSL "$TEMPLATE_URL" -o /tmp/mmm-template.xml; then
     sed -i \
       -e "s|\(<Config Name=\"SECRET_KEY\"[^>]*Mask=\"true\"\)/>|\1>$SECRET_KEY</Config>|" \
+      -e "s|\(<Config Name=\"BITVAVO_API_KEY\"[^>]*Mask=\"true\"\)/>|\1>$BITVAVO_API_KEY</Config>|" \
+      -e "s|\(<Config Name=\"BITVAVO_API_SECRET\"[^>]*Mask=\"true\"\)/>|\1>$BITVAVO_API_SECRET</Config>|" \
       -e "s|\(Target=\"8708\" Default=\"8708\"[^>]*>\)8708<|\1$PORT<|" \
       -e "s|\(Name=\"Data (database)\"[^>]*>\)[^<]*<|\1$APPDATA/data<|" \
       -e "s|\(Name=\"Back-ups\"[^>]*>\)[^<]*<|\1$APPDATA/backups<|" \

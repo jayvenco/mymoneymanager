@@ -45,5 +45,9 @@
   function init(root) { (root || document).querySelectorAll("canvas[data-chart]").forEach(build); }
   document.addEventListener("DOMContentLoaded", function () { init(); });
   document.body && document.body.addEventListener("htmx:afterSwap", function (e) { init(e.target); });
+  // Vervangen inhoud (bijv. het live Bitvavo-saldo): oude grafieken eerst opruimen.
+  document.body && document.body.addEventListener("htmx:beforeSwap", function (e) {
+    e.target.querySelectorAll("canvas[data-chart]").forEach(function (c) { if (c._chart) c._chart.destroy(); });
+  });
   window.mmmInitCharts = init;
 })();

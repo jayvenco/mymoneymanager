@@ -56,6 +56,8 @@ def load_config(overrides: dict[str, Any] | None = None) -> dict[str, Any]:
         "BACKUP_TIME": env.get("BACKUP_TIME", "03:00"),
         "BACKUP_FREQUENCY": env.get("BACKUP_FREQUENCY", "monthly").lower(),
         "BACKUP_RETENTION_DAYS": int(env.get("BACKUP_RETENTION_DAYS", "360")),
+        "BITVAVO_API_KEY": env.get("BITVAVO_API_KEY", "").strip(),
+        "BITVAVO_API_SECRET": env.get("BITVAVO_API_SECRET", "").strip(),
         "LOG_LEVEL": env.get("LOG_LEVEL", "INFO").upper(),
         "APP_VERSION": env.get("APP_VERSION", "dev"),
         "GIT_SHA": env.get("GIT_SHA", "unknown"),

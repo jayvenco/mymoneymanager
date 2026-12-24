@@ -1,0 +1,19 @@
+{% extends "layout_app.html" %}
+{% block title %}Investeren · {{ app_name }}{% endblock %}
+{% block content %}
+<h1 class="mb-5 text-2xl font-bold tracking-tight">Investeren</h1>
+{% if configured %}
+  <div id="bitvavo" hx-get="{{ url_for('investeren.balance') }}" hx-trigger="load, every 60s" hx-swap="innerHTML" aria-live="polite">
+    <div class="skeleton h-40"></div>
+  </div>
+{% else %}
+  <div class="card max-w-2xl space-y-3 text-sm">
+    <h2 class="text-lg font-semibold">Bitvavo koppelen</h2>
+    <ol class="list-decimal space-y-1 pl-5">
+      <li>Maak bij Bitvavo een API-key met <strong>alleen leesrechten</strong> (geen handelen, geen opnemen) en zet er een IP-whitelist op.</li>
+      <li>Geef de container de variabelen <code>BITVAVO_API_KEY</code> en <code>BITVAVO_API_SECRET</code> (Unraid: Docker → MyMoneyManager → Edit).</li>
+      <li>Pas de wijziging toe; de container start opnieuw en het saldo verschijnt hier.</li>
+    </ol>
+  </div>
+{% endif %}
+{% endblock %}

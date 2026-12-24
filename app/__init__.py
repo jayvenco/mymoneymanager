@@ -65,6 +65,7 @@ NAV_ITEMS = [
     ("accounts.list_view", "Rekeningen", "wallet", "Rekeningen", False),
     ("budgets.overview", "Budgetten", "gauge", "Budgetten", True),
     ("goals.list_view", "Spaardoelen", "piggy-bank", "Sparen", False),
+    ("investeren.index", "Investeren", "trending-up", "Beleg", False),
     ("settings.index", "Instellingen", "settings", "Opties", True),
 ]
 
@@ -133,6 +134,7 @@ def _register_blueprints(app: Flask) -> None:
     from .blueprints.goals import bp as goals_bp
     from .blueprints.historie import bp as historie_bp
     from .blueprints.household import bp as household_bp
+    from .blueprints.investeren import bp as investeren_bp
     from .blueprints.kalender import bp as kalender_bp
     from .blueprints.recurring import bp as recurring_bp
     from .blueprints.reports import bp as reports_bp
@@ -154,6 +156,7 @@ def _register_blueprints(app: Flask) -> None:
         household_bp,
         kalender_bp,
         historie_bp,
+        investeren_bp,
         settings_bp,
     ):
         app.register_blueprint(blueprint)
@@ -269,6 +272,7 @@ def _register_hooks(app: Flask) -> None:
             {"endpoint": ep, "label": label, "icon": icon, "short": short, "mobile": mobile}
             for ep, label, icon, short, mobile in NAV_ITEMS
             if ep in app.view_functions
+            and (ep != "investeren.index" or getattr(current_user, "is_admin", False))
         ]
         extra: dict[str, Any] = {}
         if current_user.is_authenticated and get_household() is not None:
